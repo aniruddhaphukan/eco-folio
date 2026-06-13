@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Econ Folio — Live Economic News</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161a22;
+    --panel-2: #1d2230;
+    --accent: #f0b429;
+    --accent-soft: #ffd66b;
+    --ink: #e8eaf0;
+    --ink-dim: #98a0b3;
+    --line: #262c3a;
+    --india: #ff7a45;
+    --intl: #4fa3ff;
+    --green: #7ddf64;
+    --red: #ff6b6b;
+    --summary-bg: #1a1f2b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    line-height: 1.55;
+  }
+  header {
+    border-bottom: 1px solid var(--line);
+    padding: 20px 32px;
+    background: linear-gradient(180deg, #11151c 0%, #0e1116 100%);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: var(--accent);
+    display: grid; place-items: center;
+    color: #1a1a1a;
+    font-weight: 800;
+    font-size: 16px;
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand-text .name { font-weight: 700; letter-spacing: 0.2px; }
+  .brand-text .tag { font-size: 11px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 1.5px; }
+
+  .status-strip {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--ink-dim);
+    flex-wrap: wrap;
+  }
+  .status-strip .live-dot {
+    display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green); margin-right: 6px; animation: pulse 2s infinite;
+  }
+  .status-strip .countdown {
+    font-family: "SF Mono", Menlo, monospace;
+    color: var(--accent-soft);
+  }
+  .refresh-btn {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .refresh-btn.spinning svg { animation: spin 1s linear infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .filter-bar {
+    max-width: 1200px;
+    margin: 24px auto 0;
+    padding: 0 32px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip {
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink-dim);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip:hover { color: var(--ink); border-color: #3a4255; }
+  .chip.active {
+    background: var(--accent);
+    color: #1a1a1a;
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 32px; }
+  .section-title {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--ink-dim);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+  .folder-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+  .folder {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.18s ease, background 0.18s ease;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .folder::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 60px; height: 4px;
+    background: var(--accent);
+    border-radius: 0 0 4px 0;
+  }
+  .folder.region-india::before { background: var(--india); }
+  .folder.region-intl::before { background: var(--intl); }
+  .folder.expanded {
+    border-color: var(--accent);
+    background: var(--panel-2);
+  }
+  .folder-num {
+    font-size: 11px;
+    color: var(--ink-dim);
+    letter-spacing: 2px;
+    font-family: "SF Mono", Menlo, monospace;
+    margin-bottom: 8px;
+  }
+  .folder-title {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: color 0.15s ease;
+  }
+  .folder-title:hover { color: var(--accent); }
+  .folder-snippet {
+    font-size: 13px;
+    color: var(--ink-dim);
+    margin-bottom: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .folder-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .badge {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(240, 180, 41, 0.12);
+    color: var(--accent-soft);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+  .badge.india { background: rgba(255, 122, 69, 0.15); color: var(--india); }
+  .badge.intl { background: rgba(79, 163, 255, 0.15); color: var(--intl); }
+  .source-tag {
+    color: var(--ink-dim);
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    text-align: center;
+  }
+  .time-tag {
+    color: var(--ink-dim);
+    font-family: "SF Mono", Menlo, monospace;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  .folder-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+  }
+  .action-btn {
+    flex: 1;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+  .action-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .action-btn.primary {
+    background: var(--accent);
+    color: #1a1a1a;
+    border-color: var(--accent);
+  }
+  .action-btn.primary:hover {
+    background: var(--accent-soft);
+    color: #1a1a1a;
+  }
+  .action-btn.loading {
+    pointer-events: none;
+    opacity: 0.7;
+  }
+  .action-btn.loading svg { animation: spin 1s linear infinite; }
+
+  .summary-panel {
+    margin-top: 14px;
+    padding: 14px;
+    background: var(--summary-bg);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--ink);
+    animation: slideDown 0.25s ease;
+  }
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .summary-panel h4 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--ink-dim);
+    margin-bottom: 6px;
+    margin-top: 10px;
+  }
+  .summary-panel h4:first-child { margin-top: 0; }
+  .summary-panel p { margin-bottom: 8px; line-height: 1.5; }
+  .summary-panel ul { margin: 0 0 8px 16px; }
+  .summary-panel li { margin-bottom: 4px; line-height: 1.45; }
+  .summary-panel .summary-loading {
+    color: var(--ink-dim);
+    font-style: italic;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .summary-panel .mini-spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  .summary-panel .summary-error {
+    color: var(--red);
+    font-size: 12px;
+  }
+
+  .loading-state, .error-state, .empty-state {
+    grid-column: 1 / -1;
+    padding: 60px 20px;
+    text-align: center;
+    color: var(--ink-dim);
+  }
+  .loading-state .spinner {
+    display: inline-block;
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--line);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 16px;
+  }
+  .error-state { color: var(--red); }
+  .error-state button {
+    margin-top: 12px;
+    background: var(--panel);
+    border: 1px solid var(--red);
+    color: var(--red);
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  footer {
+    max-width: 1200px;
+    margin: 40px auto 0;
+    padding: 20px 32px;
+    border-top: 1px solid var(--line);
+    color: var(--ink-dim);
+    font-size: 12px;
+    text-align: center;
+  }
+  footer .feed-info {
+    margin-top: 6px;
+    font-size: 11px;
+    opacity: 0.7;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark">₹$</div>
+      <div class="brand-text">
+        <span class="name">Econ Folio</span>
+        <span class="tag">Live Economic News</span>
+      </div>
+    </div>
+    <div class="status-strip">
+      <span><span class="live-dot"></span><span id="lastUpdated">Loading…</span></span>
+      <span>·</span>
+      <span>Next refresh in <span class="countdown" id="countdown">10:00</span></span>
+      <button class="refresh-btn" id="refreshBtn" onclick="manualRefresh()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <polyline points="23 4 23 10 17 10"></polyline>
+          <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+        </svg>
+        Refresh
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="filter-bar">
+  <button class="chip active" data-filter="all">All</button>
+  <button class="chip" data-filter="india">🇮🇳 India</button>
+  <button class="chip" data-filter="intl">🌍 International</button>
+</div>
+
+<main>
+  <div class="section-title">Today's Briefing — Tap Summary to read inline, or Open Article for the full story</div>
+  <div class="folder-grid" id="folder-grid">
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <div>Fetching the latest economic news…</div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div>Econ Folio · Auto-refreshes every 10 minutes</div>
+  <div class="feed-info">Feeds: Business Standard · Economic Times · Livemint · Hindu BusinessLine · CNBC · Reuters · BBC · Investing.com</div>
+</footer>
+
+<script>
+// ============ CONFIG ============
+const REFRESH_MS = 10 * 60 * 1000; // 10 minutes
+const RSS2JSON = "https://api.rss2json.com/v1/api.json?rss_url=";
+const CLAUDE_API = "https://api.anthropic.com/v1/messages";
+
+const FEEDS = [
+  // India
+  { region: "india", source: "Business Standard", url: "https://www.business-standard.com/rss/economy-policy-10301.rss" },
+  { region: "india", source: "Economic Times",    url: "https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms" },
+  { region: "india", source: "Livemint Economy",  url: "https://www.livemint.com/rss/economy" },
+  { region: "india", source: "Hindu BusinessLine",url: "https://www.thehindubusinessline.com/economy/feeder/default.rss" },
+  // International
+  { region: "intl",  source: "CNBC World",        url: "https://www.cnbc.com/id/100727362/device/rss/rss.html" },
+  { region: "intl",  source: "Reuters Business",  url: "https://feeds.reuters.com/reuters/businessNews" },
+  { region: "intl",  source: "BBC Business",      url: "https://feeds.bbci.co.uk/news/business/rss.xml" },
+  { region: "intl",  source: "Investing.com",     url: "https://www.investing.com/rss/news_25.rss" }
+];
+
+const ECON_KEYWORDS = [
+  "econom","gdp","inflation","fiscal","rbi","fed","central bank","interest rate","yield",
+  "rupee","dollar","currency","trade","tariff","export","import","oil","crude","brent",
+  "market","sensex","nifty","dow","nasdaq","s&p","stock","bond","budget","tax","ipo",
+  "investment","capex","banking","manufacturing","industrial","employment","jobs","unemployment",
+  "imf","world bank","wto","opec","earnings","revenue","profit","recession","growth"
+];
+
+// ============ STATE ============
+let allStories = [];
+let currentFilter = "all";
+let refreshTimer = null;
+let countdownTimer = null;
+let nextRefreshAt = 0;
+const summaryCache = new Map();
+const expandedSet = new Set();
+
+// ============ FETCHING NEWS ============
+async function fetchFeed(feed) {
+  try {
+    const url = RSS2JSON + encodeURIComponent(feed.url);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (data.status !== "ok" || !data.items) return [];
+    return data.items.map(item => ({
+      region: feed.region,
+      source: feed.source,
+      title: item.title || "Untitled",
+      snippet: stripHtml(item.description || "").slice(0, 600),
+      link: item.link,
+      pubDate: item.pubDate ? new Date(item.pubDate) : new Date()
+    }));
+  } catch (e) {
+    console.warn("Feed failed:", feed.source, e);
+    return [];
+  }
+}
+
+function stripHtml(html) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html;
+  return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
+}
+
+function isEconomic(item) {
+  const text = (item.title + " " + item.snippet).toLowerCase();
+  return ECON_KEYWORDS.some(kw => text.includes(kw));
+}
+
+async function loadAllNews() {
+  const grid = document.getElementById("folder-grid");
+  const refreshBtn = document.getElementById("refreshBtn");
+  refreshBtn.classList.add("spinning");
+
+  if (allStories.length === 0) {
+    grid.innerHTML = `
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <div>Fetching the latest economic news…</div>
+      </div>`;
+  }
+
+  try {
+    const results = await Promise.all(FEEDS.map(fetchFeed));
+    let merged = results.flat();
+
+    const seen = new Set();
+    merged = merged.filter(item => {
+      if (!isEconomic(item)) return false;
+      const key = item.title.toLowerCase().slice(0, 60);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    merged.sort((a, b) => b.pubDate - a.pubDate);
+    allStories = merged.slice(0, 30);
+
+    if (allStories.length === 0) {
+      grid.innerHTML = `
+        <div class="error-state">
+          <div>No economic stories returned right now.</div>
+          <button onclick="manualRefresh()">Try again</button>
+        </div>`;
+    } else {
+      renderFolders();
+    }
+
+    document.getElementById("lastUpdated").textContent =
+      "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch (e) {
+    grid.innerHTML = `
+      <div class="error-state">
+        <div>Failed to load news. Check your internet connection.</div>
+        <button onclick="manualRefresh()">Retry</button>
+      </div>`;
+  } finally {
+    refreshBtn.classList.remove("spinning");
+  }
+}
+
+// ============ SUMMARY ============
+async function getSummary(story) {
+  if (summaryCache.has(story.link)) {
+    return summaryCache.get(story.link);
+  }
+
+  const prompt = `You are an economics analyst. Below is the headline and lead paragraph from a news article. Write a concise structured briefing as raw JSON only — no markdown fences, no preamble. Use this exact schema:
+
+{
+  "tldr": "One-sentence summary in plain English (max 30 words).",
+  "key_points": ["3 to 5 short bullet points capturing the essential facts"],
+  "why_it_matters": "1-2 sentences explaining the economic significance.",
+  "key_terms": [{"term": "term name", "meaning": "very short plain-English definition"}]
+}
+
+Only include 1-3 key_terms — pick the most useful economic/financial jargon from the article that a general reader might not know. If there is no jargon, return an empty array.
+
+Article:
+Title: ${story.title}
+Source: ${story.source}
+Content: ${story.snippet}`;
+
+  try {
+    const res = await fetch(CLAUDE_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 600,
+        messages: [{ role: "user", content: prompt }]
+      })
+    });
+
+    if (!res.ok) throw new Error("API " + res.status);
+    const data = await res.json();
+    let text = "";
+    for (const block of data.content || []) {
+      if (block.type === "text") text += block.text;
+    }
+    text = text.replace(/```json|```/g, "").trim();
+    const parsed = JSON.parse(text);
+
+    const html = renderSummary(parsed);
+    summaryCache.set(story.link, html);
+    return html;
+  } catch (e) {
+    console.error("Summary failed:", e);
+    return `<div class="summary-error">Couldn't generate summary right now. ${escapeHtml(e.message || "")}</div>`;
+  }
+}
+
+function renderSummary(s) {
+  let html = "";
+  if (s.tldr) {
+    html += `<h4>TL;DR</h4><p>${escapeHtml(s.tldr)}</p>`;
+  }
+  if (s.key_points && s.key_points.length) {
+    html += `<h4>Key Points</h4><ul>${
+      s.key_points.map(p => `<li>${escapeHtml(p)}</li>`).join("")
+    }</ul>`;
+  }
+  if (s.why_it_matters) {
+    html += `<h4>Why It Matters</h4><p>${escapeHtml(s.why_it_matters)}</p>`;
+  }
+  if (s.key_terms && s.key_terms.length) {
+    html += `<h4>Key Terms</h4><ul>${
+      s.key_terms.map(t =>
+        `<li><strong>${escapeHtml(t.term)}:</strong> ${escapeHtml(t.meaning)}</li>`
+      ).join("")
+    }</ul>`;
+  }
+  return html || `<p>${escapeHtml("Summary unavailable.")}</p>`;
+}
+
+async function toggleSummary(idx) {
+  const story = allStories[idx];
+  if (!story) return;
+  const folder = document.querySelector(`[data-idx="${idx}"]`);
+  const btn = folder.querySelector(".summary-btn");
+  const panel = folder.querySelector(".summary-panel");
+
+  if (expandedSet.has(story.link)) {
+    expandedSet.delete(story.link);
+    folder.classList.remove("expanded");
+    panel.style.display = "none";
+    btn.innerHTML = summaryBtnIcon("Summary");
+    return;
+  }
+
+  expandedSet.add(story.link);
+  folder.classList.add("expanded");
+  panel.style.display = "block";
+  btn.classList.add("loading");
+  btn.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Reading…`;
+  panel.innerHTML = `<div class="summary-loading"><span class="mini-spinner"></span> Analyzing the article…</div>`;
+
+  const html = await getSummary(story);
+  panel.innerHTML = html;
+  btn.classList.remove("loading");
+  btn.innerHTML = summaryBtnIcon("Hide");
+}
+
+function summaryBtnIcon(label) {
+  const isHide = label === "Hide";
+  const icon = isHide
+    ? `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="18 15 12 9 6 15"/></svg>`
+    : `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`;
+  return `${icon} ${label}`;
+}
+
+// ============ RENDERING ============
+function pad(n) { return String(n).padStart(2, "0"); }
+
+function timeAgo(date) {
+  const diffMs = Date.now() - date.getTime();
+  const m = Math.floor(diffMs / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + "m ago";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + "h ago";
+  const d = Math.floor(h / 24);
+  return d + "d ago";
+}
+
+function renderFolders() {
+  const grid = document.getElementById("folder-grid");
+  const filtered = currentFilter === "all"
+    ? allStories.map((s, i) => ({ s, originalIdx: i }))
+    : allStories.map((s, i) => ({ s, originalIdx: i })).filter(({s}) => s.region === currentFilter);
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `<div class="empty-state">No stories in this filter right now.</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(({s, originalIdx}, displayIdx) => {
+    const expanded = expandedSet.has(s.link);
+    const cachedSummary = summaryCache.get(s.link);
+    return `
+    <div class="folder region-${s.region} ${expanded ? "expanded" : ""}" data-idx="${originalIdx}">
+      <div>
+        <div class="folder-num">FOLDER ${pad(displayIdx + 1)}</div>
+        <div class="folder-title" onclick="openStory('${encodeURIComponent(s.link)}')">${escapeHtml(s.title)}</div>
+        <div class="folder-snippet">${escapeHtml(s.snippet || "Click the article to read more.")}</div>
+      </div>
+      <div class="folder-meta">
+        <span class="badge ${s.region}">${s.region === "india" ? "India" : "Global"}</span>
+        <span class="source-tag" title="${escapeHtml(s.source)}">${escapeHtml(s.source)}</span>
+        <span class="time-tag">${timeAgo(s.pubDate)}</span>
+      </div>
+      <div class="folder-actions">
+        <button class="action-btn summary-btn" onclick="toggleSummary(${originalIdx})">
+          ${summaryBtnIcon(expanded ? "Hide" : "Summary")}
+        </button>
+        <button class="action-btn primary" onclick="openStory('${encodeURIComponent(s.link)}')">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Open Article
+        </button>
+      </div>
+      <div class="summary-panel" style="display: ${expanded ? "block" : "none"};">
+        ${cachedSummary || `<div class="summary-loading"><span class="mini-spinner"></span> Analyzing the article…</div>`}
+      </div>
+    </div>
+  `;}).join("");
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+}
+
+function openStory(encodedUrl) {
+  const url = decodeURIComponent(encodedUrl);
+  if (!url || url === "undefined") return;
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
+// ============ REFRESH LOOP ============
+function scheduleNextRefresh() {
+  nextRefreshAt = Date.now() + REFRESH_MS;
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(async () => {
+    await loadAllNews();
+    scheduleNextRefresh();
+  }, REFRESH_MS);
+}
+
+function updateCountdown() {
+  const remaining = Math.max(0, nextRefreshAt - Date.now());
+  const m = Math.floor(remaining / 60000);
+  const s = Math.floor((remaining % 60000) / 1000);
+  document.getElementById("countdown").textContent = pad(m) + ":" + pad(s);
+}
+
+async function manualRefresh() {
+  await loadAllNews();
+  scheduleNextRefresh();
+}
+
+// ============ FILTER WIRING ============
+document.querySelectorAll(".chip").forEach(chip => {
+  chip.addEventListener("click", () => {
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    currentFilter = chip.dataset.filter;
+    renderFolders();
+  });
+});
+
+// ============ BOOT ============
+(async function init() {
+  await loadAllNews();
+  scheduleNextRefresh();
+  countdownTimer = setInterval(updateCountdown, 1000);
+})();
+</script>
+
+</body>
+</html>
